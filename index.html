@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Notre garde-manger</title>
+<meta name="theme-color" content="#f28b3c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Garde-manger">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#fffaf5;--card:#fff;--ink:#2a1d16;--mute:#7c6a5e;--line:#efe2d6;--apr:#f28b3c;--aprd:#d9661a;--soft:#fff0e3;--frigo:#2f7fc1;--congel:#5b5fc7;--cave:#8a5a35;--warn:#c92f2f}
+@media (prefers-color-scheme:dark){:root{--bg:#1a1512;--card:#241d19;--ink:#f6ece4;--mute:#b8a596;--line:#3a2f28;--aprd:#f6a463;--soft:#3a2a1f;--frigo:#7ab8ec;--congel:#a4a7f4;--cave:#d4a07a;--warn:#ff8080}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(60px + env(safe-area-inset-bottom))}
+h1,h2{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 16px;font-weight:700}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--aprd);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,14px)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{background:var(--apr);color:#2a1406;padding:calc(18px + env(safe-area-inset-top)) 0 18px}
+.top .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.top h1{font-size:clamp(32px,7vw,46px)}
+.top p{margin:4px 0 0;font-weight:600}
+.ic{background:#fff3e8;color:#2a1406;width:44px;padding:0;flex:none;display:grid;place-items:center}
+.ic svg{width:22px;height:22px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.b1,.b2{display:inline-flex;align-items:center;gap:8px;min-height:52px;font-size:17px}
+.b1{background:#2a1406;color:#fff}.b2{background:#fff3e8;color:#2a1406}
+.b1 svg,.b2 svg{width:22px;height:22px}
+
+.soon{margin:18px auto 4px}.soon h2{font-size:20px;margin-bottom:8px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.chip{flex:none;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 12px;text-align:left}
+.chip b{display:block}.chip span{font-size:13px;color:var(--mute);white-space:nowrap}
+.chip.late{border-color:var(--warn)}.chip.late span{color:var(--warn);font-weight:700}
+
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 0 8px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+.tab{flex:none;background:var(--card);border:2px solid var(--line);min-height:40px;padding:0 14px;border-radius:999px;font-size:15px}
+.tab[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab small{opacity:.7;font-weight:600}
+.search{width:100%;margin-top:6px;padding:11px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card)}
+
+.list{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
+.it{display:grid;grid-template-columns:6px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 10px 10px 0;overflow:hidden}
+.it .tag{align-self:stretch;border-radius:0 6px 6px 0}
+.nm{background:none;padding:0;text-align:left;font-weight:700;font-size:17px;display:block;width:100%;border-radius:8px}
+.meta{display:block;font-weight:600;font-size:13px;color:var(--mute)}.meta .x{color:var(--warn)}
+.qty{display:flex;align-items:center;gap:4px}
+.qty button{width:44px;padding:0;background:var(--soft);color:var(--aprd);font-size:22px}
+.qty output{min-width:3.2em;text-align:center;font-weight:700;white-space:nowrap}
+.empty{text-align:center;color:var(--mute);padding:40px 10px}
+.empty b{display:block;color:var(--ink);font-family:"Baloo 2";font-size:22px}
+.foot{font-size:13px;color:var(--mute);margin-top:22px}
+
+.ov{position:fixed;inset:0;background:rgba(20,10,4,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px max(4vw,16px) calc(24px + env(safe-area-inset-bottom))}
+@media(min-width:600px){.ov{align-items:center}.sheet{border-radius:22px}}
+.sheet h2{font-size:26px;margin-bottom:12px}
+.fld{display:block;margin:12px 0}.fld>span{display:block;font-weight:700;font-size:14px;margin-bottom:4px}
+.fld input,.fld select{width:100%;padding:11px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg button{background:var(--card);border:2px solid var(--line);padding:0 6px}
+.seg button[aria-pressed=true]{color:#fff;border-color:transparent}
+.note{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600}
+.sb{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.ok{background:var(--aprd);color:#fff;flex:1}
+.gh{background:var(--card);border:2px solid var(--line)}
+.del{background:none;color:var(--warn)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 16px;display:flex;gap:10px;align-items:center;z-index:40;max-width:92vw}
+.toast button{background:var(--apr);color:#2a1406;min-height:40px}
+
+.cam{position:fixed;inset:0;background:#000;z-index:30;display:flex;flex-direction:column}
+.cam video{flex:1;width:100%;object-fit:cover;min-height:0}
+.cam .frame{position:absolute;left:10%;right:10%;top:32%;height:22%;border:3px solid var(--apr);border-radius:18px;box-shadow:0 0 0 100vmax rgba(0,0,0,.35);pointer-events:none}
+.cam .cb{position:absolute;left:0;right:0;bottom:0;padding:16px max(4vw,16px) calc(20px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.cam p{position:absolute;top:calc(16px + env(safe-area-inset-top));left:0;right:0;text-align:center;color:#fff;font-weight:700;margin:0;padding:0 16px}
+
+.setup{max-width:520px;margin:0 auto;padding:calc(40px + env(safe-area-inset-top)) max(5vw,18px) 40px}
+.setup h1{font-size:40px;margin-bottom:8px}
+.setup .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px}
+.setup .card h2{font-size:22px;margin-bottom:6px}
+.setup input{width:100%;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);text-transform:uppercase;letter-spacing:.08em;margin:8px 0}
+.code{font-family:ui-monospace,monospace;font-size:22px;font-weight:700;letter-spacing:.06em;text-align:center;background:var(--soft);border-radius:12px;padding:12px;margin:8px 0;word-break:break-all}
+#qr{display:grid;place-items:center;margin:12px 0}#qr img,#qr canvas{background:#fff;padding:10px;border-radius:12px;width:200px;height:200px}
+.err{color:var(--warn);font-weight:700}
+
+.cadd{display:flex;gap:8px;margin-top:6px}
+.cadd input{flex:1;padding:11px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card)}
+.cadd button{background:var(--aprd);color:#fff}
+.cadd .cq{flex:0 0 5.5em;padding:11px 10px}
+.ci .qt{display:inline-block;background:var(--soft);color:var(--aprd);border-radius:8px;padding:0 8px;margin-left:6px;font-size:14px;white-space:nowrap;vertical-align:2px}
+.ci{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:6px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 6px 6px 4px}
+.ck{width:44px;height:44px;padding:0;background:none;display:grid;place-items:center}
+.ck span{width:26px;height:26px;border-radius:8px;border:2.5px solid var(--aprd);display:grid;place-items:center;color:#fff;font-size:16px}
+.ci.done .ck span{background:var(--aprd)}
+.ci.done b{text-decoration:line-through;color:var(--mute)}
+.ci b{display:block;font-size:17px}
+.ci small{color:var(--mute);font-weight:600;font-size:13px}
+.ci .x{background:none;color:var(--mute);width:44px;padding:0;font-size:22px}
+.chd{display:flex;justify-content:space-between;align-items:center;margin:18px 0 6px;gap:8px}
+.chd h2{font-size:20px}
+.chd button{background:none;color:var(--aprd);padding:0 6px;min-height:36px}
+.out{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.out button{background:var(--soft);color:var(--aprd);min-height:40px;font-size:14px;white-space:nowrap}
+</style>
+</head>
+<body>
+
+<div id="vSetup" class="setup" hidden>
+  <h1>Notre garde-manger</h1>
+  <p>L'inventaire du frigo, du congélateur et de la cave, partagé avec toute la famille.</p>
+  <label class="fld"><span>Ton prénom (pour que la famille sache qui a ajouté quoi)</span><input id="iWho" placeholder="ex. Valentine" style="text-transform:none;letter-spacing:0"></label>
+  <div class="card">
+    <h2>Première personne de la famille ?</h2>
+    <p>Crée l'inventaire. Tu recevras un code à donner aux autres.</p>
+    <button class="ok" id="bNew" style="width:100%">Créer l'inventaire familial</button>
+  </div>
+  <div class="card">
+    <h2>Quelqu'un l'a déjà créé ?</h2>
+    <p>Scanne son QR code avec l'appareil photo, ou tape le code ici.</p>
+    <input id="iJoin" placeholder="XXXX-XXXX-XXXX" autocapitalize="characters" aria-label="Code de la famille">
+    <button class="ok" id="bJoin" style="width:100%">Rejoindre</button>
+  </div>
+  <p class="err" id="setupErr"></p>
+</div>
+
+<div id="vApp" hidden>
+<header class="top">
+  <div class="wrap">
+    <div class="hd">
+      <div><h1>Notre garde-manger</h1><p id="sum">Chargement…</p></div>
+      <button class="ic" id="bFam" aria-label="Partager avec la famille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.2c3 .2 5 2.6 5 5.8"/></svg></button>
+    </div>
+    <div class="acts">
+      <button class="b1" id="bScan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M16 8v8"/></svg>Scanner</button>
+      <button class="b2" id="bAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>Ajouter à la main</button>
+    </div>
+  </div>
+</header>
+
+<section class="wrap soon" id="soonBox" hidden><h2>À manger bientôt</h2><div class="chips" id="soon"></div></section>
+
+<div class="bar"><div class="wrap">
+  <div class="tabs" id="tabs"></div>
+  <input class="search" id="q" type="search" placeholder="Chercher un produit…" aria-label="Chercher un produit">
+</div></div>
+
+<main class="wrap">
+  <section id="vCourses" hidden>
+    <form class="cadd" id="cForm" autocomplete="off">
+      <input id="cText" placeholder="Ex. lait, pain…" aria-label="Ajouter à la liste de courses" enterkeyhint="done">
+      <input id="cQty" class="cq" placeholder="Qté" aria-label="Quantité (optionnel)" enterkeyhint="done">
+      <button type="submit">Ajouter</button>
+    </form>
+    <ul class="list" id="cList"></ul>
+    <div class="chd" id="cDoneHd" hidden><h2>Dans le caddie</h2><button id="bClear">Vider la liste des cochés</button></div>
+    <ul class="list" id="cDone"></ul>
+    <div id="outBox" hidden><div class="chd"><h2>Épuisés dans l'inventaire</h2></div><div id="outList"></div></div>
+  </section>
+  <ul class="list" id="list"></ul>
+  <p class="foot" id="mode"></p>
+</main>
+</div>
+
+<div class="cam" id="vCam" hidden>
+  <video id="video" playsinline muted></video>
+  <div class="frame"></div>
+  <p id="camMsg">Vise le code-barres</p>
+  <div class="cb">
+    <button class="b2" id="bCamManual">Taper le code</button>
+    <button class="b1" id="bCamClose">Fermer</button>
+  </div>
+</div>
+
+<div class="ov" id="ovForm" hidden>
+  <form class="sheet" id="form" autocomplete="off">
+    <h2 id="fTitle">Ajouter un produit</h2>
+    <p class="note" id="fNote" hidden></p>
+    <label class="fld"><span>Nom du produit</span><input id="iName" required placeholder="ex. Yogourt nature"></label>
+    <div class="fld"><span>Où ?</span><div class="seg" id="seg"></div></div>
+    <div class="row">
+      <label class="fld"><span>Quantité</span><input id="iQty" type="number" min="0" step="any" inputmode="decimal" value="1"></label>
+      <label class="fld"><span>Unité</span><select id="iUnit"><option>pièce(s)</option><option>paquet(s)</option><option>bocal/aux</option><option>bouteille(s)</option><option>boîte(s)</option><option>kg</option><option>g</option><option>l</option></select></label>
+    </div>
+    <div class="row">
+      <label class="fld"><span>À consommer avant</span><input id="iExp" type="date"></label>
+      <label class="fld"><span>Catégorie</span><select id="iCat"><option>Autre</option><option>Produits laitiers</option><option>Viande & poisson</option><option>Fruits & légumes</option><option>Conserves & bocaux</option><option>Boissons</option><option>Pâtes, riz & céréales</option><option>Surgelés</option><option>Sauces & épices</option></select></label>
+    </div>
+    <label class="fld"><span>Code-barres (optionnel)</span><input id="iCode" inputmode="numeric" placeholder="Rempli au scan"></label>
+    <div class="sb">
+      <button type="submit" class="ok">Enregistrer</button>
+      <button type="button" class="gh" id="bCancel">Annuler</button>
+      <button type="button" class="del" id="bDel" hidden>Supprimer</button>
+    </div>
+  </form>
+</div>
+
+<div class="ov" id="ovFam" hidden>
+  <div class="sheet">
+    <h2>Partager avec la famille</h2>
+    <p>Chaque personne ouvre l'app sur son téléphone et scanne ce QR code, ou tape le code ci-dessous.</p>
+    <div id="qr"></div>
+    <div class="code" id="famCode"></div>
+    <label class="fld"><span>Ton prénom sur ce téléphone</span><input id="iWho2" placeholder="ex. Valentine"></label>
+    <div class="sb">
+      <button class="ok" id="bCopy">Copier le lien d'invitation</button>
+      <button class="gh" id="bFamClose">Fermer</button>
+    </div>
+    <p class="foot">Garde ce code dans la famille : toute personne qui l'a peut voir et modifier l'inventaire.</p>
+    <button class="del" id="bLeave">Quitter cet inventaire sur ce téléphone</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden><span id="tMsg"></span><button id="tUndo">Annuler</button></div>
+
+<script src="vendor/zxing.min.js" defer></script>
+<script src="vendor/qrcode.js" defer></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
