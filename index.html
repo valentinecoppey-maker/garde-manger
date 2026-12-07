@@ -113,6 +113,18 @@ button:disabled{opacity:.5}
 .chd button{background:none;color:var(--aprd);padding:0 6px;min-height:36px}
 .out{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .out button{background:var(--soft);color:var(--aprd);min-height:40px;font-size:14px;white-space:nowrap}
+.out .ob{display:flex;gap:6px}.out .ob .rm{background:none;color:var(--mute)}
+.subs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-top:2px}
+.sub{flex:none;background:none;border:2px solid var(--line);min-height:36px;padding:0 12px;border-radius:999px;font-size:14px}
+.sub[aria-pressed=true]{background:var(--soft);border-color:var(--aprd);color:var(--aprd)}
+.sub small{opacity:.7;font-weight:600}
+.it{grid-template-columns:6px 30px minmax(0,1fr) auto}
+.ico{font-size:24px;line-height:1;text-align:center}
+.grp{display:flex;align-items:baseline;gap:8px;margin:12px 0 0;font-family:"Baloo 2",Nunito,sans-serif;font-size:19px;font-weight:700}
+.grp small{font-family:Nunito,sans-serif;font-size:14px;color:var(--mute)}
+.segs h3{font-size:13px;margin:8px 0 4px;color:var(--mute)}
+.segs .seg{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+.toast .no{background:none;color:var(--bg);border:2px solid currentColor}
 </style>
 </head>
 <body>
@@ -153,6 +165,7 @@ button:disabled{opacity:.5}
 
 <div class="bar"><div class="wrap">
   <div class="tabs" id="tabs"></div>
+  <div class="subs" id="subs" hidden></div>
   <input class="search" id="q" type="search" placeholder="Chercher un produit…" aria-label="Chercher un produit">
 </div></div>
 
@@ -167,6 +180,15 @@ button:disabled{opacity:.5}
     <div class="chd" id="cDoneHd" hidden><h2>Dans le caddie</h2><button id="bClear">Vider la liste des cochés</button></div>
     <ul class="list" id="cDone"></ul>
     <div id="outBox" hidden><div class="chd"><h2>Épuisés dans l'inventaire</h2></div><div id="outList"></div></div>
+  </section>
+  <section id="vNotes" hidden>
+    <form class="cadd" id="nForm" autocomplete="off">
+      <input id="nText" placeholder="Ex. Plus de PQ dans la salle de bain" aria-label="Ajouter une note" enterkeyhint="done">
+      <button type="submit">Ajouter</button>
+    </form>
+    <ul class="list" id="nList"></ul>
+    <div class="chd" id="nDoneHd" hidden><h2>Fait</h2><button id="bNClear">Effacer les notes faites</button></div>
+    <ul class="list" id="nDone"></ul>
   </section>
   <ul class="list" id="list"></ul>
   <p class="foot" id="mode"></p>
@@ -188,14 +210,14 @@ button:disabled{opacity:.5}
     <h2 id="fTitle">Ajouter un produit</h2>
     <p class="note" id="fNote" hidden></p>
     <label class="fld"><span>Nom du produit</span><input id="iName" required placeholder="ex. Yogourt nature"></label>
-    <div class="fld"><span>Où ?</span><div class="seg" id="seg"></div></div>
+    <div class="fld"><span>Où ?</span><div class="segs" id="seg"></div></div>
     <div class="row">
       <label class="fld"><span>Quantité</span><input id="iQty" type="number" min="0" step="any" inputmode="decimal" value="1"></label>
       <label class="fld"><span>Unité</span><select id="iUnit"><option>pièce(s)</option><option>paquet(s)</option><option>bocal/aux</option><option>bouteille(s)</option><option>boîte(s)</option><option>kg</option><option>g</option><option>l</option></select></label>
     </div>
     <div class="row">
       <label class="fld"><span>À consommer avant</span><input id="iExp" type="date"></label>
-      <label class="fld"><span>Catégorie</span><select id="iCat"><option>Autre</option><option>Produits laitiers</option><option>Viande & poisson</option><option>Fruits & légumes</option><option>Conserves & bocaux</option><option>Boissons</option><option>Pâtes, riz & céréales</option><option>Surgelés</option><option>Sauces & épices</option></select></label>
+      <label class="fld"><span>Catégorie</span><select id="iCat"></select></label>
     </div>
     <label class="fld"><span>Code-barres (optionnel)</span><input id="iCode" inputmode="numeric" placeholder="Rempli au scan"></label>
     <div class="sb">
@@ -222,7 +244,7 @@ button:disabled{opacity:.5}
   </div>
 </div>
 
-<div class="toast" id="toast" hidden><span id="tMsg"></span><button id="tUndo">Annuler</button></div>
+<div class="toast" id="toast" hidden><span id="tMsg"></span><button id="tA" hidden></button><button id="tB" class="no" hidden></button></div>
 
 <script src="vendor/zxing.min.js" defer></script>
 <script src="vendor/qrcode.js" defer></script>
