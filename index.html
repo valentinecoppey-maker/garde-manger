@@ -124,6 +124,11 @@ button:disabled{opacity:.5}
 .grp small{font-family:Nunito,sans-serif;font-size:14px;color:var(--mute)}
 .segs h3{font-size:13px;margin:8px 0 4px;color:var(--mute)}
 .segs .seg{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+.ov#ovAsk{align-items:center;padding:16px}
+.ask{border-radius:22px;text-align:center;max-width:420px}
+.ask .aico{font-size:52px;line-height:1;margin-bottom:6px}
+.ask h2{margin-bottom:4px}.ask p{margin:0;font-weight:600}
+.ask .sb{flex-direction:column}.ask .sb button{width:100%;min-height:52px;font-size:17px}
 .toast .no{background:none;color:var(--bg);border:2px solid currentColor}
 </style>
 </head>
@@ -179,7 +184,6 @@ button:disabled{opacity:.5}
     <ul class="list" id="cList"></ul>
     <div class="chd" id="cDoneHd" hidden><h2>Dans le caddie</h2><button id="bClear">Vider la liste des cochés</button></div>
     <ul class="list" id="cDone"></ul>
-    <div id="outBox" hidden><div class="chd"><h2>Épuisés dans l'inventaire</h2></div><div id="outList"></div></div>
   </section>
   <section id="vNotes" hidden>
     <form class="cadd" id="nForm" autocomplete="off">
@@ -241,6 +245,18 @@ button:disabled{opacity:.5}
     </div>
     <p class="foot">Garde ce code dans la famille : toute personne qui l'a peut voir et modifier l'inventaire.</p>
     <button class="del" id="bLeave">Quitter cet inventaire sur ce téléphone</button>
+  </div>
+</div>
+
+<div class="ov" id="ovAsk" hidden>
+  <div class="sheet ask" role="dialog" aria-modal="true" aria-labelledby="aTitle">
+    <div class="aico" id="aIcon" aria-hidden="true"></div>
+    <h2 id="aTitle"></h2>
+    <p>Tu veux l'ajouter à la liste de courses ?</p>
+    <div class="sb">
+      <button class="ok" id="aYes">🛒 Oui, l'ajouter</button>
+      <button class="gh" id="aNo">Non merci</button>
+    </div>
   </div>
 </div>
 

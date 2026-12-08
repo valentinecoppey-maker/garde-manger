@@ -31,9 +31,9 @@ const locName = k => { const l = LOCS[locKey(k)]; return `${ROOMS[l.r].n} · ${l
 const roomLocs = r => Object.keys(LOCS).filter(k => LOCS[k].r === r);
 
 /* ---------- catégories (dans l'ordre d'affichage) ---------- */
-const CATS = [["Fromage", "🧀"], ["Produits laitiers", "🥛"], ["Œufs", "🥚"], ["Viande", "🥩"], ["Charcuterie", "🥓"], ["Poisson & fruits de mer", "🐟"], ["Légumes", "🥦"], ["Fruits", "🍎"], ["Pain & boulangerie", "🥖"], ["Plats préparés", "🍲"], ["Pâtes, riz & céréales", "🍝"], ["Conserves & bocaux", "🥫"], ["Sauces & épices", "🧂"], ["Sucré & snacks", "🍫"], ["Boissons", "🧃"], ["Vin & alcool", "🍷"], ["Surgelés", "🧊"], ["Autre", "📦"]];
+const CATS = [["Fromage", "🧀"], ["Produits laitiers", "🥛"], ["Œufs", "🥚"], ["Viande & charcuterie", "🥩"], ["Poisson & fruits de mer", "🐟"], ["Légumes", "🥦"], ["Fruits", "🍎"], ["Pain & boulangerie", "🥖"], ["Plats préparés", "🍲"], ["Pâtes, riz & céréales", "🍝"], ["Conserves & bocaux", "🥫"], ["Sauces & épices", "🧂"], ["Sucré & snacks", "🍫"], ["Boissons", "🧃"], ["Vin & alcool", "🍷"], ["Surgelés", "🧊"], ["Autre", "📦"]];
 const CAT_ICON = Object.fromEntries(CATS);
-const OLD_CAT = { "Viande & poisson": "Viande", "Fruits & légumes": "Légumes" };
+const OLD_CAT = { "Viande & poisson": "Viande & charcuterie", "Viande": "Viande & charcuterie", "Charcuterie": "Viande & charcuterie", "Fruits & légumes": "Légumes" };
 const catKey = c => CAT_ICON[c] ? c : OLD_CAT[c] || "Autre";
 
 /* ---------- code famille ---------- */
@@ -158,9 +158,6 @@ function renderCourses(out) {
   const todo = courses.filter(c => !c.done).sort((a, b) => (b.at || 0) - (a.at || 0)), done = courses.filter(c => c.done);
   $("cList").innerHTML = todo.length ? todo.map(c => cRow(c, "c")).join("") : `<li class="empty"><b>Liste vide</b>Ajoute ce dont tu as besoin : toute la famille le verra. Quand tu coches un article, l'app te propose de le ranger dans l'inventaire.</li>`;
   $("cDoneHd").hidden = !done.length; $("cDone").innerHTML = done.map(c => cRow(c, "c")).join("");
-  const notListed = out.filter(i => !onList(i.name));
-  $("outBox").hidden = !notListed.length;
-  $("outList").innerHTML = notListed.map(i => `<div class="out"><span>${CAT_ICON[i.cat]} ${esc(i.name)} <small class="meta" style="display:inline">· ${esc(locName(i.loc))}</small></span><span class="ob"><button data-oa="${esc(i.id)}">Ajouter à la liste</button><button class="rm" data-or="${esc(i.id)}" aria-label="Oublier ${esc(i.name)}">×</button></span></div>`).join("");
 }
 function renderNotes() {
   const todo = notes.filter(n => !n.done).sort((a, b) => (b.at || 0) - (a.at || 0)), done = notes.filter(n => n.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
@@ -172,7 +169,7 @@ $("nForm").addEventListener("submit", e => { e.preventDefault(); if (addNote($("
 $("bClear").onclick = () => { courses.filter(c => c.done).forEach(c => del("courses", c.id)); courses = courses.filter(c => !c.done); render(); };
 $("bNClear").onclick = () => { notes.filter(n => n.done).forEach(n => del("notes", n.id)); notes = notes.filter(n => !n.done); render(); };
 document.addEventListener("click", e => {
-  const ck = e.target.closest("[data-ck]"), cx = e.target.closest("[data-cx]"), oa = e.target.closest("[data-oa]"), or = e.target.closest("[data-or]");
+  const ck = e.target.closest("[data-ck]"), cx = e.target.closest("[data-cx]");
   if (ck || cx) {
     const [kind, id] = (ck || cx).dataset[ck ? "ck" : "cx"].split(":"), col = kind === "n" ? "notes" : "courses", arr = kind === "n" ? notes : courses;
     const c = arr.find(x => x.id === id); if (!c) return;
@@ -180,16 +177,27 @@ document.addEventListener("click", e => {
     c.done = !c.done; c.doneBy = c.done ? who : ""; c.doneAt = c.done ? Date.now() : 0; render(); put(col, { ...c });
     if (kind === "c" && c.done) storeBought(c);
   }
-  if (oa) { const it = items.find(i => i.id === oa.dataset.oa); if (it) addCourse(it.name, { auto: true, itemId: it.id }); }
-  if (or) { const it = items.find(i => i.id === or.dataset.or); if (it) { delItem(it.id); toast(`${it.name} retiré de la liste des épuisés.`, [{ t: "Annuler", f: () => putItem(it) }]); } }
 });
+// Produit fini : une fenêtre demande tout de suite s'il faut le mettre sur la liste de courses.
+let asked = null;
+function askFinished(it) {
+  if (onList(it.name)) { toast(`${it.name} est fini. Il est déjà sur la liste de courses.`); return; }
+  asked = it;
+  $("aIcon").textContent = CAT_ICON[it.cat] || "📦";
+  $("aTitle").textContent = `${it.name} est fini`;
+  $("ovAsk").hidden = false; setTimeout(() => $("aYes").focus(), 60);
+}
+const closeAsk = () => { $("ovAsk").hidden = true; asked = null; };
+$("aYes").onclick = () => { const it = asked; closeAsk(); if (it && addCourse(it.name, { auto: true, itemId: it.id })) toast(`🛒 ${it.name} ajouté à la liste de courses.`); };
+$("aNo").onclick = closeAsk;
+$("ovAsk").addEventListener("click", e => { if (e.target === $("ovAsk")) closeAsk(); });
 // Article acheté : on propose de le ranger, avec l'emplacement qu'il avait déjà si on le connaît.
 function storeBought(c) {
   const low = c.text.toLowerCase();
   const it = items.find(i => i.id === c.itemId) || items.find(i => (i.name || "").toLowerCase() === low && !(i.qty > 0)) || items.find(i => (i.name || "").toLowerCase() === low);
-  const n = parseFloat(String(c.qty || "").replace(",", "."));
+  const n = parseFloat(String(c.qty || "").replace(",", ".")), g = guess(c.text, []);
   openForm(null, {
-    name: it ? it.name : c.text, qty: n > 0 ? n : 1, loc: it?.loc, cat: it?.cat, unit: it?.unit, code: it?.code, reuse: it,
+    name: it ? it.name : c.text, qty: n > 0 ? n : 1, loc: it?.loc || g.loc, cat: it?.cat || g.cat, unit: it?.unit, code: it?.code, reuse: it,
     title: "Ranger dans l'inventaire",
     note: it ? `Acheté ! D'habitude : ${locName(it.loc)}. Change si besoin, ou Annuler si tu ne veux pas le ranger.` : "Acheté ! Choisis où le ranger, ou Annuler si ça ne va pas dans l'inventaire."
   });
@@ -202,7 +210,7 @@ function segRender() {
 }
 function note(t) { $("fNote").hidden = !t; $("fNote").textContent = t || ""; }
 function openForm(it, pre = {}) {
-  editing = it || null; reuse = pre.reuse || null; const v = it || pre;
+  editing = it || null; reuse = pre.reuse || null; locTouched = false; const v = it || pre;
   $("fTitle").textContent = it ? "Modifier" : pre.title || "Ajouter un produit";
   $("iName").value = v.name || ""; $("iQty").value = v.qty ?? 1; $("iUnit").value = v.unit || "pièce(s)";
   $("iExp").value = it ? v.exp || "" : ""; $("iCat").value = catKey(v.cat); $("iCode").value = v.code || "";
@@ -226,23 +234,112 @@ $("form").addEventListener("submit", e => {
   if (!id && !editing && !code) { const s = items.find(i => !(i.qty > 0) && i.name.toLowerCase() === name.toLowerCase() && i.loc === curLoc); if (s) id = s.id; }
   id = id || uid(); putItem({ id, ...v });
   if (code) saveCode(code, { name, unit: v.unit, cat: v.cat, loc: curLoc });
+  const finished = editing && editing.qty > 0 && v.qty === 0;
   closeForm();
+  if (finished) askFinished({ id, ...v });
 });
 $("bDel").onclick = () => { if (!editing) return; const it = editing; delItem(it.id); closeForm(); toast(`${it.name} supprimé.`, [{ t: "Annuler", f: () => putItem(it) }]); };
 $("bCancel").onclick = closeForm;
 $("ovForm").addEventListener("click", e => { if (e.target === $("ovForm")) closeForm(); });
-$("seg").addEventListener("click", e => { const b = e.target.closest("[data-l]"); if (b) { curLoc = b.dataset.l; segRender(); } });
+$("seg").addEventListener("click", e => { const b = e.target.closest("[data-l]"); if (b) { curLoc = b.dataset.l; locTouched = true; segRender(); } });
+// Nom tapé à la main : on devine la catégorie (et l'emplacement si tu ne l'as pas déjà choisi). Tu peux toujours changer.
+let locTouched = false;
+$("iName").addEventListener("change", () => {
+  if (editing || $("iCat").value !== "Autre") return;
+  const g = guess($("iName").value, []);
+  if (g.cat !== "Autre") { $("iCat").value = g.cat; if (g.loc && !locTouched) { curLoc = g.loc; segRender(); } }
+});
 
-/* ---------- recherche du produit (mémoire famille puis Open Food Facts) ---------- */
-function guess(tags = []) {
+/* ---------- reconnaître l'aliment : nom en français, catégorie, emplacement ----------
+   Chaque ligne : [mot (allemand, italien, anglais ou français, sans accents), nom français (ou "" s'il est déjà en français), catégorie, emplacement].
+   L'ordre compte : les mots plus précis d'abord (« apfelsaft » avant « apfel »). */
+const C = { fro: "Fromage", lai: "Produits laitiers", oeu: "Œufs", via: "Viande & charcuterie", poi: "Poisson & fruits de mer", leg: "Légumes", fru: "Fruits", pai: "Pain & boulangerie", pla: "Plats préparés", pat: "Pâtes, riz & céréales", con: "Conserves & bocaux", sau: "Sauces & épices", suc: "Sucré & snacks", boi: "Boissons", vin: "Vin & alcool", sur: "Surgelés" };
+const FR = "cu_frigo", PL = "cu_placard", CG = "cu_congel", CV = "ca_etag";
+const FOODS = [
+  // surgelés et plats préparés
+  ["glace|glaces|speiseeis|gelato|ice ?cream", "Glace", "sur", CG], ["fischstabchen", "Bâtonnets de poisson", "sur", CG], ["tiefkuhl\\w*|surgel\\w*|frozen", "", "sur", CG],
+  ["pizza|pizze", "Pizza", "pla", CG], ["lasagne|lasagnes", "Lasagnes", "pla", FR], ["suppe|zuppa|soup", "Soupe", "pla", PL], ["soupe|potage", "", "pla", PL], ["fertiggericht\\w*", "Plat préparé", "pla", FR], ["ravioli|tortellini|gnocchi", "", "pla", FR],
+  // sucré
+  ["milchschokolade", "Chocolat au lait", "suc", PL], ["schokolade|cioccolato|chocolate|schoggi", "Chocolat", "suc", PL], ["chocolat", "", "suc", PL], ["kuchen|torte", "Gâteau", "suc", FR], ["gateau|tarte", "", "suc", FR],
+  ["guetzli|kekse|biscotti|cookies|biscuits?", "Biscuits", "suc", PL], ["chips|crisps", "Chips", "suc", PL], ["zucker|zucchero|sugar", "Sucre", "suc", PL], ["sucre|bonbons?", "", "suc", PL], ["honig|miele|honey", "Miel", "con", PL], ["miel", "", "con", PL],
+  // boissons
+  ["apfelsaft", "Jus de pomme", "boi", PL], ["orangensaft", "Jus d'orange", "boi", PL], ["saft|succo|juice", "Jus", "boi", PL], ["jus", "", "boi", PL],
+  ["mineralwasser", "Eau minérale", "boi", PL], ["wasser|acqua|water", "Eau", "boi", PL], ["eau", "", "boi", PL], ["kaffee|caffe|coffee", "Café", "boi", PL], ["cafe", "", "boi", PL],
+  ["tee|te|tea", "Thé", "boi", PL], ["tisane|infusion", "", "boi", PL], ["limonade|cola|eistee|ice ?tea|sirup|sirop", "", "boi", PL],
+  ["rotwein", "Vin rouge", "vin", CV], ["weisswein", "Vin blanc", "vin", CV], ["wein|vino|wine", "Vin", "vin", CV], ["vin|prosecco|champagne|cidre|whisky|rhum|vodka|gin", "", "vin", CV], ["bier|birra|beer", "Bière", "vin", CV], ["biere", "", "vin", CV],
+  // sauces et épices
+  ["senf|senape|mustard", "Moutarde", "sau", PL], ["moutarde|ketchup|mayonnaise|mayo|pesto", "", "sau", FR], ["essig|aceto|vinegar", "Vinaigre", "sau", PL], ["vinaigre", "", "sau", PL],
+  ["gewurz\\w*|spezie|spices?", "Épices", "sau", PL], ["epices?", "", "sau", PL], ["bouillon|brühe|bruhe|brodo", "Bouillon", "sau", PL], ["sauce|salsa", "Sauce", "sau", FR],
+  // pain
+  ["gipfeli|croissants?", "Croissants", "pai", PL], ["brotchen|semmel|weggli", "Petits pains", "pai", PL], ["zopf", "Tresse", "pai", PL], ["toastbrot|toast", "Pain toast", "pai", PL], ["brot|pane|bread", "Pain", "pai", PL], ["pain|baguette|tresse", "", "pai", PL],
+  // pâtes, riz, céréales
+  ["teigwaren|nudeln|pasta|noodles", "Pâtes", "pat", PL], ["spaghetti|penne|fusilli|macaroni|tagliatelle|cornettes", "", "pat", PL], ["pates", "", "pat", PL], ["reis|riso|rice", "Riz", "pat", PL], ["riz|risotto", "", "pat", PL],
+  ["mehl|farina|flour", "Farine", "pat", PL], ["farine", "", "pat", PL], ["haferflocken", "Flocons d'avoine", "pat", PL], ["muesli|musli|birchermuesli|cornflakes|cereales?|cereals", "", "pat", PL], ["polenta|couscous|quinoa", "", "pat", PL],
+  // conserves
+  ["konfiture|marmelade|confettura|jam", "Confiture", "con", PL], ["confiture", "", "con", PL], ["konserve\\w*|dose", "Conserve", "con", PL], ["conserve", "", "con", PL],
+  // poisson
+  ["thunfisch|tonno|tuna", "Thon", "con", PL], ["thon", "", "con", PL], ["raucherlachs", "Saumon fumé", "poi", FR], ["lachs|salmone|salmon", "Saumon", "poi", FR], ["saumon", "", "poi", FR], ["forelle\\w*|trota", "Truite", "poi", FR], ["truite", "", "poi", FR],
+  ["crevetten|garnelen|gamberi|shrimps?|prawns?", "Crevettes", "poi", FR], ["crevettes?", "", "poi", FR], ["fisch|pesce|fish", "Poisson", "poi", FR], ["poisson|cabillaud|colin|sardines?|maquereau|moules", "", "poi", FR],
+  // viande et charcuterie
+  ["vorderschinken", "Jambon d'épaule", "via", FR], ["hinterschinken|kochschinken", "Jambon", "via", FR], ["rohschinken|prosciutto crudo|crudo", "Jambon cru", "via", FR], ["schinken|prosciutto|ham", "Jambon", "via", FR], ["jambon", "", "via", FR],
+  ["bundnerfleisch|trockenfleisch", "Viande séchée", "via", FR], ["speck|bacon|pancetta", "Lard", "via", FR], ["lard|lardons", "", "via", FR], ["aufschnitt", "Charcuterie", "via", FR], ["charcuterie", "", "via", FR],
+  ["bratwurst", "Saucisse à rôtir", "via", FR], ["cervelat|cervelas", "Cervelas", "via", FR], ["wienerli|wiener|wurstchen|wurst|salsiccia|sausages?", "Saucisse", "via", FR], ["saucisses?|saucisson|salami|chorizo", "", "via", FR],
+  ["hackfleisch|gehacktes|macinata", "Viande hachée", "via", FR], ["rindfleisch|rind|manzo|beef", "Bœuf", "via", FR], ["boeuf|steak|entrecote", "", "via", FR], ["schweinefleisch|schwein|maiale|pork", "Porc", "via", FR], ["porc", "", "via", FR],
+  ["pouletbrust|hahnchen|huhn|pollo|chicken|poulet", "Poulet", "via", FR], ["volaille", "", "via", FR], ["truthahn|trute|tacchino|turkey", "Dinde", "via", FR], ["dinde", "", "via", FR], ["kalb\\w*|vitello|veal", "Veau", "via", FR], ["veau", "", "via", FR],
+  ["lamm|agnello|lamb", "Agneau", "via", FR], ["agneau", "", "via", FR], ["fleisch|carne|meat", "Viande", "via", FR], ["viande|escalope|cordon bleu", "", "via", FR],
+  // fromage
+  ["huttenkase|cottage", "Cottage cheese", "fro", FR], ["frischkase", "Fromage frais", "fro", FR], ["reibkase|parmesan|sbrinz|grana", "Fromage râpé", "fro", FR], ["kase|kaese|formaggio|cheese", "Fromage", "fro", FR],
+  ["fromage|gruyere|emmentaler?|appenzeller|raclette|tilsiter|vacherin|tete de moine|mozzarella|parmigiano|feta|brie|camembert|gorgonzola|mascarpone|ricotta|tomme|comte|cheddar", "", "fro", FR],
+  // produits laitiers
+  ["joghurt|jogurt|yogurt|yoghurt|yogourt|yaourt|yoghourt", "Yogourt", "lai", FR], ["butter|burro", "Beurre", "lai", FR], ["beurre", "", "lai", FR], ["rahm|sahne|panna|cream", "Crème", "lai", FR], ["creme", "", "lai", FR],
+  ["quark", "Séré", "lai", FR], ["sere", "", "lai", FR], ["vollmilch", "Lait entier", "lai", FR], ["milch|latte|milk", "Lait", "lai", FR], ["lait", "", "lai", FR],
+  ["eier|ei|uova|eggs?", "Œufs", "oeu", FR], ["oeufs?", "", "oeu", FR],
+  // légumes
+  ["kartoffeln?|patate|potatoes?", "Pommes de terre", "leg", PL], ["pommes de terre", "", "leg", PL], ["karotten|rubli|ruebli|carote|carrots?", "Carottes", "leg", FR], ["carottes?", "", "leg", FR],
+  ["tomaten|pomodori|tomatoes", "Tomates", "leg", FR], ["tomates?", "", "leg", FR], ["zwiebeln?|cipolle|onions?", "Oignons", "leg", PL], ["oignons?|ail|echalotes?", "", "leg", PL], ["gurken?|cetriolo|cucumber", "Concombre", "leg", FR], ["concombres?", "", "leg", FR],
+  ["spinat|spinaci|spinach", "Épinards", "leg", FR], ["epinards", "", "leg", FR], ["brokkoli|broccoli", "Brocoli", "leg", FR], ["brocolis?", "", "leg", FR], ["pilze|funghi|mushrooms?", "Champignons", "leg", FR], ["champignons?", "", "leg", FR],
+  ["lauch", "Poireau", "leg", FR], ["poireaux?", "", "leg", FR], ["zucchetti|zucchini", "Courgettes", "leg", FR], ["courgettes?", "", "leg", FR], ["salat|insalata|lettuce|salad", "Salade", "leg", FR], ["salade|laitue|roquette", "", "leg", FR],
+  ["gemuse|verdure|vegetables", "Légumes", "leg", FR], ["legumes|poivrons?|aubergines?|choux?|haricots|petits pois", "", "leg", FR],
+  // fruits
+  ["erdbeeren|fragole|strawberr\\w+", "Fraises", "fru", FR], ["fraises?", "", "fru", FR], ["himbeeren", "Framboises", "fru", FR], ["heidelbeeren", "Myrtilles", "fru", FR], ["beeren", "Baies", "fru", FR], ["framboises?|myrtilles?", "", "fru", FR],
+  ["apfel|mele|apples?", "Pommes", "fru", PL], ["pommes?", "", "fru", PL], ["birnen?|pere|pears?", "Poires", "fru", PL], ["poires?", "", "fru", PL], ["bananen?|banane|bananas?", "Bananes", "fru", PL], ["bananes?", "", "fru", PL],
+  ["orangen|arance|oranges?", "Oranges", "fru", PL], ["zitronen?|limoni|lemons?", "Citrons", "fru", PL], ["citrons?", "", "fru", PL], ["trauben|uva|grapes", "Raisin", "fru", PL], ["raisins?|kiwis?|abricots?|peches?|cerises?|prunes?|mangue|ananas|melon", "", "fru", PL],
+  ["fruchte|frutta|fruits?", "Fruits", "fru", PL],
+  // en dernier : mots qui accompagnent souvent un autre aliment (« Thunfisch in Öl » est du thon, pas de l'huile)
+  ["olivenol|olio|oil|ol", "Huile", "sau", PL], ["huile", "", "sau", PL], ["salz|sale|salt", "Sel", "sau", PL], ["sel", "", "sau", PL], ["pfeffer|pepe|pepper", "Poivre", "sau", PL], ["poivre", "", "sau", PL]
+].map(([p, fr, c, loc]) => {
+  // Pour les mots composés, on ne cherche que les mots d'au moins 5 lettres (sinon « ol » trouverait de l'huile partout).
+  const long = p.split("|").filter(a => a.replace(/\\w\*|[?\\]/g, "").length >= 5);
+  return { re: new RegExp("^(?:" + p + ")$"), part: long.length ? new RegExp(long.join("|")) : null, fr, cat: C[c], loc };
+});
+
+const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
+const capital = s => s.charAt(0).toUpperCase() + s.slice(1);
+// Cherche l'aliment dans le nom : d'abord un mot entier (ou deux mots, comme « pommes de terre »), puis un morceau de mot composé allemand (« Vorderschinken »).
+function findFood(name) {
+  const words = norm(name).split(/[^a-z0-9]+/).filter(Boolean);
+  const pairs = words.flatMap((w, i) => [i + 2 < words.length ? `${w} ${words[i + 1]} ${words[i + 2]}` : null, i + 1 < words.length ? `${w} ${words[i + 1]}` : null, w]).filter(Boolean);
+  for (const f of FOODS) { const w = pairs.find(x => f.re.test(x)); if (w) return { ...f, word: w, exact: true }; }
+  for (const f of FOODS) { const w = f.part && words.find(x => x.length > 4 && f.part.test(x)); if (w) return { ...f, word: w, exact: false }; }
+  return null;
+}
+// Met le nom en français quand il ne l'est pas : « Vorderschinken Terrasuisse » → « Jambon d'épaule Terrasuisse ».
+function frenchName(name) {
+  const f = findFood(name); if (!f || !f.fr) return name;
+  const tokens = name.trim().split(/\s+/), n = f.word.split(" ").length, key = t => norm(t).replace(/[^a-z0-9]/g, "");
+  const k = tokens.findIndex((t, i) => tokens.slice(i, i + n).map(key).join(" ") === f.word);
+  if (k < 0) return name;
+  tokens.splice(k, n, f.exact ? f.fr : `${f.fr} (${tokens[k]})`);
+  return capital(tokens.join(" "));
+}
+function guessTags(tags = []) {
   const t = tags.join(" ");
-  const cat = /frozen/.test(t) ? "Surgelés"
+  return /frozen/.test(t) ? "Surgelés"
     : /cheeses/.test(t) ? "Fromage"
     : /yogurts|milks|butters|creams|dairies|desserts-lactes/.test(t) ? "Produits laitiers"
     : /eggs/.test(t) ? "Œufs"
-    : /hams|sausages|charcuteries|salamis|bacons/.test(t) ? "Charcuterie"
     : /fishes|seafood|fish-and-seafood/.test(t) ? "Poisson & fruits de mer"
-    : /meats|poultries/.test(t) ? "Viande"
+    : /hams|sausages|charcuteries|salamis|bacons|meats|poultries/.test(t) ? "Viande & charcuterie"
     : /meals|prepared-dishes|pizzas|soups/.test(t) ? "Plats préparés"
     : /vegetables|legumes|salads/.test(t) ? "Légumes"
     : /fruits/.test(t) ? "Fruits"
@@ -253,25 +350,29 @@ function guess(tags = []) {
     : /canned|jams|preserves|spreads/.test(t) ? "Conserves & bocaux"
     : /sauces|condiments|spices|oils|vinegars/.test(t) ? "Sauces & épices"
     : /snacks|chocolates|sweets|biscuits|confectioneries|cakes/.test(t) ? "Sucré & snacks"
-    : "Autre";
-  const loc = /frozen/.test(t) ? "cu_congel"
-    : /wines|beers|alcoholic|spirits|ciders/.test(t) ? "ca_etag"
-    : /dairies|cheeses|yogurts|fresh|meats|poultries|fishes|seafood|hams|sausages|charcuteries/.test(t) ? "cu_frigo"
-    : "cu_placard";
-  return { cat, loc };
+    : null;
+}
+const LOC_OF = { "Surgelés": CG, "Vin & alcool": CV, "Fromage": FR, "Produits laitiers": FR, "Œufs": FR, "Viande & charcuterie": FR, "Poisson & fruits de mer": FR, "Légumes": FR, "Plats préparés": FR };
+// Catégorie et emplacement : d'abord d'après le nom, sinon d'après les catégories d'Open Food Facts.
+function guess(name, tags) {
+  const f = findFood(name);
+  if (f) return { cat: f.cat, loc: f.loc };
+  const cat = guessTags(tags);
+  return cat ? { cat, loc: LOC_OF[cat] || PL } : { cat: "Autre", loc: null };
 }
 async function lookup(code) {
   const k = cleanCode(code);
   if (codes[k]) return { ...codes[k], src: "famille" };
   try {
     const ctl = new AbortController(); setTimeout(() => ctl.abort(), 6000);
-    const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${k}.json?fields=product_name_fr,product_name,brands,categories_tags`, { signal: ctl.signal });
+    const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${k}.json?fields=product_name_fr,generic_name_fr,product_name,brands,categories_tags`, { signal: ctl.signal });
     const j = await r.json(); const p = j.product;
     if (j.status === 1 && p && (p.product_name_fr || p.product_name)) {
       const brand = (p.brands || "").split(",")[0].trim();
-      let name = (p.product_name_fr || p.product_name).trim();
-      if (brand && !name.toLowerCase().includes(brand.toLowerCase())) name += " " + brand;
-      return { name: name.slice(0, 80), ...guess(p.categories_tags), src: "off" };
+      const orig = (p.product_name || "").trim(), fr = (p.product_name_fr || "").trim();
+      let name = fr || frenchName(orig);
+      if (brand && !norm(name).includes(norm(brand))) name += " " + brand;
+      return { name: name.slice(0, 80), ...guess(`${fr} ${orig} ${p.generic_name_fr || ""}`, p.categories_tags), src: "off" };
     }
   } catch (e) {}
   return null;
@@ -331,13 +432,10 @@ document.addEventListener("click", e => {
   if (p || m) {
     const it = items.find(i => i.id === (p ? p.dataset.p : m.dataset.m)); if (!it) return;
     const q = Math.max(0, (Number(it.qty) || 0) + (p ? 1 : -1)); it.qty = q; render(); putItem({ ...it, at: Date.now() });
-    if (q === 0 && m) {
-      if (onList(it.name)) toast(`${it.name} est fini (il est déjà sur la liste de courses).`);
-      else toast(`${it.name} est fini. L'ajouter à la liste de courses ?`, [{ t: "Oui", f: () => { addCourse(it.name, { auto: true, itemId: it.id }); toast(`${it.name} ajouté à la liste de courses.`); } }, { t: "Non", f: () => {} }], 10000);
-    }
+    if (q === 0 && m) askFinished(it);
   }
 });
-document.addEventListener("keydown", e => { if (e.key === "Escape") { closeForm(); closeCam(); $("ovFam").hidden = true; } });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { closeForm(); closeCam(); closeAsk(); $("ovFam").hidden = true; } });
 
 /* ---------- petit message en bas, avec jusqu'à deux boutons ---------- */
 let tt, tActs = [];
