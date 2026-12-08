@@ -74,12 +74,29 @@ function start() {
   unsub.push(onSnapshot(collection(db, base + "/produits"), s => {
     items = s.docs.map(d => { const v = d.data(); return { id: d.id, ...v, loc: locKey(v.loc), cat: catKey(v.cat) }; });
     $("mode").textContent = s.metadata.fromCache ? "Hors ligne : les changements seront envoyés au retour du réseau." : "Inventaire partagé : toute la famille voit les mêmes produits en direct.";
+    if (!s.metadata.fromCache) translateSaved();
     render();
   }, err));
   unsub.push(onSnapshot(collection(db, base + "/courses"), s => { courses = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, err));
   unsub.push(onSnapshot(collection(db, base + "/notes"), s => { notes = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, err));
-  unsub.push(onSnapshot(collection(db, base + "/codes"), s => { codes = {}; s.docs.forEach(d => codes[d.id] = d.data()); }, () => {}));
+  unsub.push(onSnapshot(collection(db, base + "/codes"), s => { codes = {}; s.docs.forEach(d => codes[d.id] = d.data()); if (!s.metadata.fromCache) translateSaved(); }, () => {}));
   render();
+}
+// Une seule fois par produit : traduit en français les noms enregistrés avant la v4 (« Vorderschinken » → « Jambon d'épaule »)
+// et range dans la bonne catégorie ce qui était dans « Autre ». Les noms choisis ou corrigés dans le formulaire portent fr: 1 et ne sont jamais touchés.
+const seen = new Set();
+function frOnce(name) { const t = frenchName(name); return t !== name && frenchName(t) === t ? t : null; }
+function translateSaved() {
+  items.forEach(i => {
+    if (i.fr || seen.has("p" + i.id)) return; seen.add("p" + i.id);
+    const name = frOnce(i.name || ""), cat = i.cat === "Autre" ? guess(i.name, []).cat : i.cat;
+    if (name || cat !== i.cat) putItem({ ...i, name: name || i.name, cat, fr: 1 });
+  });
+  Object.entries(codes).forEach(([k, c]) => {
+    if (c.fr || seen.has("c" + k)) return; seen.add("c" + k);
+    const name = frOnce(c.name || ""), cat = catKey(c.cat) === "Autre" ? guess(c.name, []).cat : catKey(c.cat);
+    if (name || cat !== c.cat) saveCode(k, { ...c, name: name || c.name, cat, fr: 1 });
+  });
 }
 function err(e) { console.error(e); $("mode").textContent = "⚠ Accès refusé par la base de données. Vérifie les règles Firestore (étape 2 du guide)."; }
 const base = () => `familles/${fam.replace(/-/g, "")}`;
@@ -223,7 +240,7 @@ const closeForm = () => { $("ovForm").hidden = true; editing = null; reuse = nul
 $("form").addEventListener("submit", e => {
   e.preventDefault(); const name = $("iName").value.trim(); if (!name) return;
   const code = $("iCode").value.trim(), qty = Math.max(0, parseFloat($("iQty").value) || 0);
-  const v = { name, loc: curLoc, qty, unit: $("iUnit").value, exp: $("iExp").value, cat: $("iCat").value, code, at: Date.now() };
+  const v = { name, loc: curLoc, qty, unit: $("iUnit").value, exp: $("iExp").value, cat: $("iCat").value, code, at: Date.now(), fr: 1 };
   let id = editing?.id;
   if (!editing && reuse) {
     // On réutilise la fiche existante (épuisée, ou encore en stock au même endroit) au lieu d'en créer une deuxième.
@@ -233,7 +250,7 @@ $("form").addEventListener("submit", e => {
   if (!id && !editing && code) { const s = items.find(i => i.code === code && i.loc === curLoc && (i.exp || "") === v.exp); if (s) { id = s.id; v.qty = (Number(s.qty) || 0) + qty; } }
   if (!id && !editing && !code) { const s = items.find(i => !(i.qty > 0) && i.name.toLowerCase() === name.toLowerCase() && i.loc === curLoc); if (s) id = s.id; }
   id = id || uid(); putItem({ id, ...v });
-  if (code) saveCode(code, { name, unit: v.unit, cat: v.cat, loc: curLoc });
+  if (code) saveCode(code, { name, unit: v.unit, cat: v.cat, loc: curLoc, fr: 1 });
   const finished = editing && editing.qty > 0 && v.qty === 0;
   closeForm();
   if (finished) askFinished({ id, ...v });
